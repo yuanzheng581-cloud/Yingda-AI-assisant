@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>应大新生助手</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://webapi.amap.com/maps?v=2.0&key=7692067ca22e3de9efaf2985996f211b&plugin=AMap.Driving,AMap.Walking"></script>
+<style>
+:root{--red:#c0392b;--dark-red:#96281b;--gold:#d4a017;--cream:#fdf6e3;--dark:#1a1208;--mid:#3d2b1f;--light:#f5ede0;--border:#c8a96e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--cream);color:var(--dark);font-family:'Noto Sans SC',sans-serif;min-height:100vh;display:flex;flex-direction:column}
+header{background:var(--dark);padding:16px 20px;display:flex;align-items:center;gap:12px;border-bottom:3px solid var(--gold);position:sticky;top:0;z-index:100}
+.logo-badge{width:42px;height:42px;background:var(--red);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Noto Serif SC',serif;font-weight:900;font-size:18px;color:white;flex-shrink:0;border:2px solid var(--gold)}
+.header-text h1{font-family:'Noto Serif SC',serif;font-size:17px;color:white;font-weight:700;line-height:1.2}
+.header-text p{font-size:11px;color:var(--gold);margin-top:2px}
+.quick-topics{padding:14px 16px;background:var(--light);border-bottom:1px solid var(--border)}
+.quick-topics-label{font-size:11px;color:var(--mid);margin-bottom:8px;font-weight:500}
+.topics-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.topic-chip{flex-shrink:0;padding:6px 14px;border-radius:20px;border:1.5px solid var(--border);background:white;font-size:12px;color:var(--mid);cursor:pointer;transition:all 0.2s;white-space:nowrap}
+.topic-chip:hover,.topic-chip.active{background:var(--red);border-color:var(--red);color:white}
+.chat-area{flex:1;overflow-y:auto;padding:20px 16px;display:flex;flex-direction:column;gap:16px}
+.welcome-card{background:linear-gradient(135deg,var(--dark) 0%,var(--mid) 100%);border-radius:16px;padding:20px;color:white;border:1px solid var(--gold)}
+.welcome-card h2{font-family:'Noto Serif SC',serif;font-size:18px;margin-bottom:8px;color:var(--gold)}
+.welcome-card p{font-size:13px;line-height:1.7;color:rgba(255,255,255,0.85)}
+.welcome-card .hint{margin-top:12px;font-size:12px;color:var(--gold);opacity:0.8}
+.msg{display:flex;gap:10px;animation:fadeUp 0.3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{flex-direction:row-reverse}
+.avatar{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;align-self:flex-end}
+.avatar.ai{background:var(--red);color:white;font-family:'Noto Serif SC',serif;font-size:12px;border:2px solid var(--gold)}
+.avatar.user-av{background:var(--dark);color:var(--gold)}
+.bubble{max-width:80%;padding:12px 16px;border-radius:16px;font-size:14px;line-height:1.7}
+.msg.ai .bubble{background:white;border:1px solid var(--border);border-bottom-left-radius:4px;color:var(--dark);box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+.msg.user .bubble{background:var(--red);color:white;border-bottom-right-radius:4px}
+.map-card{background:white;border:1px solid var(--border);border-radius:16px;border-bottom-left-radius:4px;overflow:hidden;max-width:85%;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+.map-card-header{padding:10px 14px;background:var(--light);border-bottom:1px solid var(--border);font-size:13px;font-weight:500;color:var(--mid);display:flex;align-items:center;gap:6px}
+.map-container{width:100%;height:220px}
+.map-info{padding:10px 14px;font-size:12px;color:var(--mid);line-height:1.6;border-top:1px solid var(--border)}
+.input-area{padding:12px 16px;background:white;border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-end}
+textarea{flex:1;border:1.5px solid var(--border);border-radius:12px;padding:10px 14px;font-size:14px;font-family:'Noto Sans SC',sans-serif;color:var(--dark);background:var(--cream);resize:none;outline:none;max-height:100px;line-height:1.5;transition:border-color 0.2s}
+textarea:focus{border-color:var(--red)}
+textarea::placeholder{color:#bbb}
+.send-btn{width:42px;height:42px;border-radius:50%;background:var(--red);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.2s;box-shadow:0 2px 8px rgba(192,57,43,0.3)}
+.send-btn:hover{background:var(--dark-red);transform:scale(1.05)}
+.send-btn:disabled{background:#ccc;cursor:not-allowed;transform:none;box-shadow:none}
+.send-btn svg{width:18px;height:18px;fill:white}
+.input-area-hint{text-align:center;font-size:10px;color:#bbb;padding:4px 0 8px;background:white}
+.typing-indicator{display:flex;gap:10px;align-items:flex-end}
+.typing-dots{background:white;border:1px solid var(--border);border-radius:16px;border-bottom-left-radius:4px;padding:12px 16px;display:flex;gap:5px;align-items:center}
+.dot{width:7px;height:7px;background:var(--border);border-radius:50%;animation:bounce 1.2s infinite}
+.dot:nth-child(2){animation-delay:0.2s}
+.dot:nth-child(3){animation-delay:0.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px);background:var(--red)}}
+.guide-img{width:100%;border-radius:10px;margin-top:10px;display:block}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo-badge">应大</div>
+  <div class="header-text">
+    <h1>应大新生助手</h1>
+    <p>应急管理大学 · AI智能问答</p >
+  </div>
+</header>
+<div class="quick-topics">
+  <div class="quick-topics-label">💡 热门问题，点击直接提问</div>
+  <div class="topics-scroll">
+    <div class="topic-chip" onclick="quickAsk('军训需要准备什么？')">🪖 军训准备</div>
+    <div class="topic-chip" onclick="quickAsk('入学报到需要带什么？')">🎒 入学必备</div>
+    <div class="topic-chip" onclick="quickAsk('联通39元套餐适合大学生吗？')">📱 电话卡推荐</div>
+    <div class="topic-chip" onclick="quickAsk('校园卡')">💳 校园卡</div>
+    <div class="topic-chip" onclick="quickAsk('校园网怎么连？')">📶 校园网</div>
+    <div class="topic-chip" onclick="quickAsk('怎么去永旺广场？')">🗺️ 去永旺</div>
+    <div class="topic-chip" onclick="quickAsk('学校附近有什么好吃的？')">🍜 周边美食</div>
+    <div class="topic-chip" onclick="quickAsk('三食堂西餐厅有什么推荐？')">🍽️ 食堂菜单</div>
+    <div class="topic-chip" onclick="quickAsk('怎么去北京玩？')">🚆 去北京</div>
+  </div>
+</div>
+<div class="chat-area" id="chatArea">
+  <div class="welcome-card">
+    <h2>👋 你好，应大新同学！</h2>
+    <p>我是专为应急管理大学新生打造的AI助手，可以帮你解答军训准备、校园生活、周边美食、电话卡选择等各类问题。</p >
+    <p class="hint">⬆️ 点击上方标签快速提问，或直接输入你的问题</p >
+  </div>
+</div>
+<div class="input-area">
+  <textarea id="userInput" placeholder="输入你的问题，比如：怎么去永旺广场？" rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+  <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+    <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+  </button>
+</div>
+<div class="input-area-hint">AI回答仅供参考，以学校官方通知为准</div>
+
+<script>
+const API_KEY = "c12d08b29c6444cc82ddc442022907ca.iuCSb8qaKhreXxMQ";
+
+// 学校坐标（起点）
+const SCHOOL = { lng: 116.8318, lat: 39.9456, name: '应急管理大学' };
+
+// 周边地点坐标库
+const PLACES = {
+  '永旺广场':    { lng: 116.8012, lat: 39.9521, taxi: '约20元', walk: '约40分钟', info: '巨大好逛，吃喝玩乐都有' },
+  '明润广场':    { lng: 116.8198, lat: 39.9489, taxi: '约8-10元', walk: '约15分钟', info: '芝士农场强推肉酱意面、鸡翅、拌饭' },
+  '鑫乐汇':      { lng: 116.8156, lat: 39.9478, taxi: '约7-10元', walk: '约18分钟', info: '好利来、三楼KTV、钛空打耳洞' },
+  '富地广场':    { lng: 116.8231, lat: 39.9501, taxi: '约5-9元', walk: '约12分钟', info: '麦浪汇KTV、KFC、麦当劳、美甲店水云间' },
+  '爱民路':      { lng: 116.8289, lat: 39.9442, taxi: '约5元', walk: '约8分钟', info: '暴椒叔上海本帮面，推荐辣椒炒拌面' },
+  '花宝街':      { lng: 116.8301, lat: 39.9431, taxi: '约5元', walk: '约10分钟', info: '鸡公煲，价格实惠' },
+  '团道洗衣店':  { lng: 116.8355, lat: 39.9478, taxi: '约5元', walk: '约10分钟', info: '干洗店，距学校约800米' },
+};
+
+// 关键词匹配地点
+function detectPlace(text) {
+  for (const name of Object.keys(PLACES)) {
+    if (text.includes(name)) return name;
+  }
+  // 模糊匹配
+  const aliases = {
+    '永旺': '永旺广场', '明润': '明润广场', '鑫乐': '鑫乐汇',
+    '富地': '富地广场', '爱民': '爱民路', '花宝': '花宝街', '团道': '团道洗衣店'
+  };
+  for (const [alias, name] of Object.entries(aliases)) {
+    if (text.includes(alias)) return name;
+  }
+  return null;
+}
+
+// 渲染地图卡片并规划路线
+let mapCount = 0;
+function showMapCard(placeName, aiText) {
+  const place = PLACES[placeName];
+  const chatArea = document.getElementById('chatArea');
+  mapCount++;
+  const mapId = 'map-' + mapCount;
+
+  // AI文字气泡
+  const msgDiv = document.createElement('div');
+  msgDiv.className = 'msg ai';
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar ai';
+  avatar.textContent = '助手';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = aiText.replace(/\n/g, '<br>');
+  msgDiv.appendChild(avatar);
+  msgDiv.appendChild(bubble);
+  chatArea.appendChild(msgDiv);
+
+  // 地图卡片
+  const mapMsg = document.createElement('div');
+  mapMsg.style.cssText = 'display:flex;gap:10px;animation:fadeUp 0.3s ease;margin-bottom:16px';
+  const mapAvatar = document.createElement('div');
+  mapAvatar.className = 'avatar ai';
+  mapAvatar.textContent = '助手';
+
+  const mapCard = document.createElement('div');
+  mapCard.className = 'map-card';
+  mapCard.innerHTML = `
+    <div class="map-card-header">📍 从应急管理大学 → ${placeName}</div>
+    <div class="map-container" id="${mapId}"></div>
+    <div class="map-info">🚕 打车${place.taxi} &nbsp;|&nbsp; 🚶 步行${place.walk}<br>💡 ${place.info}</div>
+  `;
+  mapMsg.appendChild(mapAvatar);
+  mapMsg.appendChild(mapCard);
+  chatArea.appendChild(mapMsg);
+  chatArea.scrollTop = chatArea.scrollHeight;
+
+  // 初始化地图
+  setTimeout(() => {
+    const map = new AMap.Map(mapId, {
+      zoom: 14,
+      center: [SCHOOL.lng, SCHOOL.lat],
+      mapStyle: 'amap://styles/normal'
+    });
+
+    // 起点终点标记
+    new AMap.Marker({ position: [SCHOOL.lng, SCHOOL.lat], title: '应急管理大学', map });
+    new AMap.Marker({ position: [place.lng, place.lat], title: placeName, map });
+
+    // 驾车路线规划
+    const driving = new AMap.Driving({ map, hideMarkers: true });
+    driving.search(
+      [SCHOOL.lng, SCHOOL.lat],
+      [place.lng, place.lat],
+      (status, result) => {
+        if (status === 'complete') {
+          chatArea.scrollTop = chatArea.scrollHeight;
+        }
+      }
+    );
+  }, 100);
+}
+
+const SYSTEM = `你是应大新生助手，专为应急管理大学新生服务。学校位于河北三河市燕郊，毗邻北京，是应急管理部直属高校。语气像学长学姐，亲切实用，多用emoji，回答简洁适合手机阅读。
+
+【你知道的周边地点及距离】
+- 永旺广场：最大商场，打车约20元，步行约40分钟
+- 明润广场：打车约8-10元，步行约15分钟，芝士农场强推
+- 鑫乐汇：打车约7-10元，有KTV、好利来、打耳洞
+- 富地广场：打车约5-9元，有KFC、麦当劳、KTV
+- 爱民路：步行约8分钟，暴椒叔上海本帮面很好吃
+- 花宝街：步行约10分钟，鸡公煲价格实惠
+- 团道洗衣店：距学校约800米，干洗店
+
+当用户问"怎么去XX"或"XX在哪"或"去XX怎么走"时，你只需用文字简单介绍该地点，地图会自动显示，不用重复说路线细节。
+
+【电话卡推荐】
+重点推荐联通39元200G可结转套餐，流量大、价格实惠、用不完可转下月。
+校园卡必须办理！寝室宽带和校园网与该卡绑定，不办无法用寝室宽带。
+
+【校园网连接教程】
+第一步：注册华科信息门户账号，网址：https://auth.ncist.edu.cn
+第二步：连接WiFi后访问 10.200.0.2 进入校园网登录页
+第三步：点进服务平台，登录华科信息门户账号
+第四步：绑定联通校园卡账号
+第五步：绑定成功后退回主页登录，线路选中国联通
+
+【入学报到必备】
+证件：身份证、个人档案（务必随身携带）
+生活：只需自带被子和衣服，洗漱用品到校购买
+床铺：约1.9m×0.9m，床垫到校买，书桌推荐80cm宽
+
+【宿舍生活】
+澡堂最里面有帘子，不用担心尴尬
+不建议在宿舍厕所接水洗澡，防水性差容易漏水
+
+【食堂推荐】
+一食堂：重庆小面（酸菜米粉、凉面、豌杂面）、麻辣香锅
+二食堂：妈妈的味道（翅根、奥尔良鸡腿、红烧肉）、麻辣烫
+三食堂西餐厅：拉面15元、拌面9.9起、照烧鸡腿饭15元、牛排29元起、汉堡9.9起
+
+【周边小吃街】
+校门对面：油炸、江西米粉、酱香饼、孙大勺炒饭
+右边：寿司、零食超市、冰粥（强推冰奶椰奶）
+左边走：北调儿铜炉鸡、嗨肉记铜炉鸡
+
+【去北京】
+坐高铁，参考12306。地铁3-7元，下载亿通行
+晚上回来打车约80-120元可室友分摊，或打车到潞城地铁站转地铁
+
+【去天津】
+建议先到北京南站，再坐高铁到天津站，约2.5小时，约80-85元`;
+
+let messages = [];
+let isLoading = false;
+
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 100) + 'px'; }
+function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
+function quickAsk(text) { document.getElementById('userInput').value = text; sendMessage(); }
+
+function appendMsg(role, content) {
+  const chatArea = document.getElementById('chatArea');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const avatar = document.createElement('div');
+  avatar.className = `avatar ${role === 'ai' ? 'ai' : 'user-av'}`;
+  avatar.textContent = role === 'ai' ? '助手' : '我';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = content.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/^- (.*?)$/gm, '<li>$1</li>').replace(/\n/g, '<br>');
+  div.appendChild(avatar);
+  div.appendChild(bubble);
+  chatArea.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function showTyping() {
+  const chatArea = document.getElementById('chatArea');
+  const div = document.createElement('div');
+  div.className = 'typing-indicator';
+  div.id = 'typingIndicator';
+  div.innerHTML = `<div class="avatar ai">助手</div><div class="typing-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+  chatArea.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+function removeTyping() { const el = document.getElementById('typingIndicator'); if (el) el.remove(); }
+
+async function sendMessage() {
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text || isLoading) return;
+  isLoading = true;
+  document.getElementById('sendBtn').disabled = true;
+  input.value = '';
+  input.style.height = 'auto';
+  appendMsg('user', text);
+
+  // 校园卡特殊处理
+  if (text.includes('校园卡')) {
+    appendMsg('ai', '校园卡办理教程 👇<br>< img class="guide-img" src="https://i.ibb.co/Sw69S4Mr/242.jpg">< img class="guide-img" src="https://i.ibb.co/tPhnbv5w/243.jpg">< img class="guide-img" src="https://i.ibb.co/LXRW3RbX/244.jpg">< img class="guide-img" src="https://i.ibb.co/vrSz1XZ/245.jpg">< img class="guide-img" src="https://i.ibb.co/Y7y2zmzK/247.jpg">< img class="guide-img" src="https://i.ibb.co/nNg2SHBc/248.jpg">< img class="guide-img" src="https://i.ibb.co/N6mmCbWv/249.jpg">< img class="guide-img" src="https://i.ibb.co/pmrMHTs/250.jpg">');
+    isLoading = false;
+    document.getElementById('sendBtn').disabled = false;
+    return;
+  }
+
+  // 地点导航检测
+  const isNavQuery = text.includes('去') || text.includes('怎么走') || text.includes('在哪') || text.includes('路线') || text.includes('导航');
+  const detectedPlace = detectPlace(text);
+
+  messages.push({ role: 'user', content: text });
+  showTyping();
+
+  try {
+    const res = await fetch('https://open.bigmodel.cn/api/paas/v4/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + API_KEY },
+      body: JSON.stringify({ model: 'glm-4-flash', max_tokens: 1000, messages: [{ role: 'system', content: SYSTEM }, ...messages] })
+    });
+    const data = await res.json();
+    removeTyping();
+    const reply = data.choices?.[0]?.message?.content || '抱歉，暂时无法回答，请稍后再试。';
+    messages.push({ role: 'assistant', content: reply });
+
+    // 有地点且是导航类问题，显示地图
+    if (detectedPlace && isNavQuery) {
+      showMapCard(detectedPlace, reply);
+    } else {
+      appendMsg('ai', reply);
+    }
+  } catch (err) {
+    removeTyping();
+    const chatArea = document.getElementById('chatArea');
+    const errDiv = document.createElement('div');
+    errDiv.style.cssText = 'background:#fff0ee;border:1px solid #f5c6c0;color:#96281b;font-size:13px;padding:10px 14px;border-radius:12px;max-width:80%';
+    errDiv.textContent = '⚠️ 网络连接失败，请稍后重试。';
+    chatArea.appendChild(errDiv);
+    messages.pop();
+  }
+
+  isLoading = false;
+  document.getElementById('sendBtn').disabled = false;
+}
+</script>
+</body>
+</html>
